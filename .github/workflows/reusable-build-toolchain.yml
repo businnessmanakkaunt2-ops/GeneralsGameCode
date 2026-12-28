@@ -265,12 +265,12 @@ jobs:
 
           if ("${{ inputs.preset }}" -like "win32*") {
             $configToUse = if ("${{ inputs.preset }}" -match "debug") { "Debug" } else { "Release" }
-            $files = Get-ChildItem -Path "$buildDir\Core\$configToUse","$buildDir\${{ inputs.game }}\$configToUse" -File |
-              Where-Object { $_.Extension -in @(".exe", ".dll", ".pdb") } -Verbose
+            $searchDirs = @("$buildDir\Core\$configToUse","$buildDir\${{ inputs.game }}\$configToUse") | Where-Object { Test-Path $_ }
           } else {
-            $files = Get-ChildItem -Path "$buildDir\Core","$buildDir\${{ inputs.game }}" -File |
-              Where-Object { $_.Extension -in @(".exe", ".dll", ".pdb") } -Verbose
+            $searchDirs = @("$buildDir\Core","$buildDir\${{ inputs.game }}") | Where-Object { Test-Path $_ }
           }
+          $files = Get-ChildItem -Path $searchDirs -File |
+            Where-Object { $_.Extension -in @(".exe", ".dll", ".pdb") } -Verbose
 
           $files | Move-Item -Destination $artifactsDir -Verbose -Force
 
