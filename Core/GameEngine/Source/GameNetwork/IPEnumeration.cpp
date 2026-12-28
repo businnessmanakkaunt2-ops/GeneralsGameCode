@@ -28,6 +28,36 @@
 #include "GameNetwork/networkutil.h"
 #include "GameClient/ClientInstance.h"
 
+// GeneralsZH Virtual-LAN bridge helper: reads generals_bridge.cfg and exposes 10.99.0.X as default LAN IP
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <string>
+static bool readBridgeVirtualIP(UnsignedInt &outIP)
+{
+	const char *cfgPath = "generals_bridge.cfg";
+	FILE *f = std::fopen(cfgPath, "r");
+	if (!f) return false;
+	char line[256];
+	bool found = false;
+	while (std::fgets(line, sizeof(line), f))
+	{
+		if (std::strncmp(line, "virtual_ip=", 11) == 0)
+		{
+			unsigned a=0, b=0, c=0, d=0;
+			if (std::sscanf(line + 11, "%u.%u.%u.%u", &a, &b, &c, &d) == 4)
+			{
+				outIP = ((a & 0xFFu) << 24) | ((b & 0xFFu) << 16) | ((c & 0xFFu) << 8) | (d & 0xFFu);
+				found = true;
+				break;
+			}
+		}
+	}
+	std::fclose(f);
+	return found;
+}
+
+
 IPEnumeration::IPEnumeration()
 {
 	m_IPlist = nullptr;
@@ -95,6 +125,19 @@ EnumeratedIP * IPEnumeration::getAddresses()
 	{
 		DEBUG_LOG(("gethostbyname returns oddly-sized IP addresses!"));
 		return nullptr;
+	}
+
+	// GeneralsZH Virtual-LAN bridge: advertise virtual IP first so native LAN lobby uses it by default.
+	{
+		UnsignedInt bridgeIP = 0;
+		if (readBridgeVirtualIP(bridgeIP) && bridgeIP != 0)
+		{
+			addNewIP(
+				(UnsignedByte)((bridgeIP >> 24) & 0xFF),
+				(UnsignedByte)((bridgeIP >> 16) & 0xFF),
+				(UnsignedByte)((bridgeIP >> 8) & 0xFF),
+				(UnsignedByte)(bridgeIP & 0xFF));
+		}
 	}
 
 	// TheSuperHackers @feature Add one unique local host IP address for each multi client instance.
