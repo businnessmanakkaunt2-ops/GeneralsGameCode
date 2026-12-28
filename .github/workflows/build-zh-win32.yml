@@ -2,6 +2,7 @@ name: Build GeneralsZH Windows 30Hz
 
 permissions:
   contents: read
+  packages: write
 
 on:
   push:
@@ -10,7 +11,9 @@ on:
 
 jobs:
   build-zh:
-    uses: ./.github/workflows/reusable-build-mingw.yml
+    uses: ./.github/workflows/reusable-build-toolchain.yml
     with:
       game: "GeneralsMD"
-      preset: "mingw-w64-i686"
+      preset: "win32"
+      tools: false
+      extras: false
